@@ -7,6 +7,8 @@ using Stockpilot.Application.Contracts;
 using Stockpilot.Identity;
 using Stockpilot.Identity.Models;
 using Stockpilot.Persistence;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 
 namespace Stockpilot.Api;
 
@@ -18,8 +20,6 @@ public static class StartupExtensions
 
     public static async Task<WebApplication> ConfigureServices(this WebApplicationBuilder builder)
     {
-
-        builder.Services.AddOpenApi();
 
         builder.Services.AddControllers();
 
@@ -56,6 +56,11 @@ public static class StartupExtensions
             );
         });
 
+        builder.Services.AddOpenApi(options =>
+        {
+            options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+        });
+
         var app = builder.Build();
 
         if (!app.Environment.IsEnvironment("Testing"))
@@ -90,6 +95,31 @@ public static class StartupExtensions
 
 
         return app;
+    }
+
+    public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransformer
+    {
+        public Task TransformAsync(
+            OpenApiDocument document,
+            OpenApiDocumentTransformerContext context,
+            CancellationToken cancellationToken)
+        {
+            document.Components ??= new OpenApiComponents();
+
+            document.Components.SecuritySchemes =
+                new Dictionary<string, IOpenApiSecurityScheme>
+                {
+                    ["Bearer"] = new OpenApiSecurityScheme
+                    {
+                        Type = SecuritySchemeType.Http,
+                        Scheme = "bearer",
+                        BearerFormat = "JWT",
+                        Description = "Enter your JWT access token."
+                    }
+                };
+
+            return Task.CompletedTask;
+        }
     }
 
     private static async Task ProvisionAdministratorAsync(
