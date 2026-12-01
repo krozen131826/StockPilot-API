@@ -9,6 +9,8 @@ using Microsoft.IdentityModel.Tokens;
 using Stockpilot.Identity.Models;
 using System.Text;
 using System.Text.Json;
+using Stockpilot.Identity.Contracts;
+using Stockpilot.Identity.Services;
 
 namespace Stockpilot.Identity;
 
@@ -37,9 +39,11 @@ public static class AddIdentityServiceRegistration
                .AddEntityFrameworkStores<StockpilotIdentityDbContext>()
                .AddDefaultTokenProviders();
 
-
         services.AddScoped<AuthenticationService>();
 
+        services.AddHttpClient<IEmailSender, ResendEmailSenderService>();
+
+        services.AddScoped<IUserManagementService, UserManagementService>();
 
         services.AddAuthentication(options =>
         {
