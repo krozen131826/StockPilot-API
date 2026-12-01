@@ -15,6 +15,7 @@ namespace Stockpilot.Api;
 public static class StartupExtensions
 {
     private const string AdministratorRole = "Administrator";
+    private const string StaffRole = "Staff";
     private static readonly Guid ExistingAdministratorId =
         Guid.Parse("11111111-1111-1111-1111-111111111111");
 
@@ -37,7 +38,6 @@ public static class StartupExtensions
                .AddApplicationServices();
 
         builder.Services.AddProblemDetails();
-        builder.Services.AddControllers();
 
         builder.Services.Configure<ForwardedHeadersOptions>(options =>
         {
@@ -122,6 +122,24 @@ public static class StartupExtensions
         }
     }
 
+    private static async Task EnsureRoleExistsAsync(
+        RoleManager<IdentityRole<Guid>> roleManager,
+        string roleName)
+    {
+        var role = await roleManager.FindByNameAsync(roleName);
+        if (role is not null)
+        {
+            return;
+        }
+
+        var roleResult = await roleManager.CreateAsync(new IdentityRole<Guid>(roleName));
+        if (!roleResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"{roleName} role provisioning failed: {string.Join("; ", roleResult.Errors.Select(error => error.Description))}");
+        }
+    }
+
     private static async Task ProvisionAdministratorAsync(
         this WebApplication app,
         IConfiguration configuration)
@@ -130,16 +148,8 @@ public static class StartupExtensions
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-        var administratorRole = await roleManager.FindByNameAsync(AdministratorRole);
-        if (administratorRole is null)
-        {
-            var roleResult = await roleManager.CreateAsync(new IdentityRole<Guid>(AdministratorRole));
-            if (!roleResult.Succeeded)
-            {
-                throw new InvalidOperationException(
-                    $"Administrator role provisioning failed: {string.Join("; ", roleResult.Errors.Select(error => error.Description))}");
-            }
-        }
+        await EnsureRoleExistsAsync(roleManager, AdministratorRole);
+        await EnsureRoleExistsAsync(roleManager, StaffRole);
 
         var administrator = (await userManager.GetUsersInRoleAsync(AdministratorRole))
             .FirstOrDefault();

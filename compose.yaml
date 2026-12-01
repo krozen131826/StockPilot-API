@@ -23,7 +23,7 @@ services:
       retries: 5
 
   api:
-    image: stockpilot-api:latest
+    image: ${DOCKER_IMAGE:-ghcr.io/krozen131826/stockpilot-api}:${IMAGE_TAG:-latest}
     container_name: stockpilot-api
     restart: unless-stopped
 
@@ -50,6 +50,8 @@ services:
       Identity__AdminUsername: "${IDENTITY_ADMIN_USERNAME}"
       Identity__AdminEmail: "${IDENTITY_ADMIN_EMAIL}"
       Identity__AdminPassword: "${IDENTITY_ADMIN_PASSWORD}"
+
+      Resend__ApiKey: "${RESEND_API_KEY}"
 
 volumes:
   stockpilot-postgres-data:
