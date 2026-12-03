@@ -1,14 +1,14 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.HttpOverrides;
+﻿using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
+using Serilog;
 using Stockpilot.Application;
 using Stockpilot.Application.Contracts;
 using Stockpilot.Identity;
 using Stockpilot.Identity.Models;
 using Stockpilot.Persistence;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
 
 namespace Stockpilot.Api;
 
@@ -46,6 +46,12 @@ public static class StartupExtensions
                 ForwardedHeaders.XForwardedProto;
         });
 
+        builder.Host.UseSerilog((context, loggerConfiguration) =>
+                loggerConfiguration
+                    .MinimumLevel.Information()
+                    .Enrich.FromLogContext()
+                    .WriteTo.Console());
+
 
         builder.Services.AddCors(options =>
         {
@@ -63,25 +69,23 @@ public static class StartupExtensions
 
         var app = builder.Build();
 
+
         if (!app.Environment.IsEnvironment("Testing"))
         {
             await app.ProvisionAdministratorAsync(builder.Configuration);
         }
 
 
-
-        // Configure the HTTP request pipeline.
-        if (app.Environment.IsDevelopment())
-        {
-            
-        }
         app.MapOpenApi();
         app.MapScalarApiReference();
 
         // Register custom exception middleware early in the pipeline
-        app.UseExceptionHandler();
 
         app.UseForwardedHeaders();
+
+        app.UseSerilogRequestLogging();
+
+        app.UseExceptionHandler();
 
         app.UseHttpsRedirection();
 
