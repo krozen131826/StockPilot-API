@@ -48,6 +48,16 @@ public class ResendEmailSenderService : IEmailSender
 
         using var response = await _httpClient.SendAsync(request);
 
-        response.EnsureSuccessStatusCode();
+        var responseBody = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"Resend email request failed. " +
+                $"Status: {(int)response.StatusCode} ({response.StatusCode}). " +
+                $"Response: {responseBody}",
+                null,
+                response.StatusCode);
+        }
     }
 }

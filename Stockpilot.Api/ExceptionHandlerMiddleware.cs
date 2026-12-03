@@ -1,14 +1,23 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Stockpilot.Application.Exceptions;
-using System.ComponentModel.DataAnnotations;
 
 namespace Stockpilot.Api;
 
 public class ExceptionHandlerMiddleware : IExceptionHandler
 {
+    private readonly ILogger<ExceptionHandlerMiddleware> _logger;
+
+    public ExceptionHandlerMiddleware(
+        ILogger<ExceptionHandlerMiddleware> logger)
+    {
+        _logger = logger;
+    }
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+
+        _logger.LogError(exception,"An unhandled exception occurred while processing the request.");
 
         var problemDetails = exception switch
         {

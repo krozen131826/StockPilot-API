@@ -24,6 +24,7 @@ services:
 
   api:
     image: ${DOCKER_IMAGE:-ghcr.io/krozen131826/stockpilot-api}:${IMAGE_TAG:-latest}
+    build: .
     container_name: stockpilot-api
     restart: unless-stopped
 

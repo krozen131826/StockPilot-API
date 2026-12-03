@@ -32,6 +32,18 @@ public class UserManagementController : ControllerBase
         });
     }
 
+    [HttpPost("resend-confirmation/{userId}")]
+    [Authorize(Roles = "Administrator")]
+    public async Task<IActionResult> ResendConfirmation(Guid userId)
+    {
+        await _userManagementService.ResendConfirmationEmailAsync(userId);
+
+        return Ok(new
+        {
+            Message = "Verification email has been resent."
+        });
+    }
+
     [HttpGet("confirm-email")]
     [AllowAnonymous]
     public async Task<IActionResult> ConfirmEmail(

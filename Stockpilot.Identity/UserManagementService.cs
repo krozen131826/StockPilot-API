@@ -85,29 +85,7 @@ public class UserManagementService : IUserManagementService
             }
 
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-
-            var confirmationUrl = $"{publicBaseUrl.TrimEnd('/')}/api/users/confirm-email" +
-                                  $"?userId={user.Id}" +
-                                  $"&token={Uri.EscapeDataString(token)}";
-
-            var encodedConfirmationUrl =
-                System.Text.Encodings.Web.HtmlEncoder.Default.Encode(confirmationUrl);
-
-            var emailContent = $"""
-            <h2>Welcome to StockPilot!</h2>
-            <p>Hello {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>
-            <p>Your Staff account has been created.</p>
-            <p>Please click the link below to verify your email address:</p>
-            <p>
-                <a href="{encodedConfirmationUrl}">Verify Email Address</a>
-            </p>
-            <p>If you did not expect this email, you can ignore it.</p>
-            """;
-
-            await _emailSender.SendEmailAsync(
-                user.Email!,
-                "Verify your StockPilot account",
-                emailContent);
+            await SendConfirmationEmailAsync(user, token, publicBaseUrl);
 
             return user.Id;
         }
@@ -142,6 +120,61 @@ public class UserManagementService : IUserManagementService
 
             throw new BadRequestExceptions(errors);
         }
+    }
+
+    public async Task ResendConfirmationEmailAsync(Guid userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+
+        if (user is null)
+        {
+            throw new NotFoundExceptions("User not found.");
+        }
+
+        if (user.EmailConfirmed)
+        {
+            throw new ConflictExceptions("Email address is already confirmed.");
+        }
+
+        var publicBaseUrl = _configuration["Application:PublicBaseUrl"];
+
+        if (string.IsNullOrWhiteSpace(publicBaseUrl))
+        {
+            throw new InvalidOperationException(
+                "Application:PublicBaseUrl is not configured.");
+        }
+
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        await SendConfirmationEmailAsync(user, token, publicBaseUrl);
+    }
+
+    private async Task SendConfirmationEmailAsync(
+        ApplicationUser user,
+        string token,
+        string publicBaseUrl)
+    {
+        var confirmationUrl = $"{publicBaseUrl.TrimEnd('/')}/api/users/confirm-email" +
+                              $"?userId={user.Id}" +
+                              $"&token={Uri.EscapeDataString(token)}";
+
+        var encodedConfirmationUrl =
+            System.Text.Encodings.Web.HtmlEncoder.Default.Encode(confirmationUrl);
+
+        var emailContent = $"""
+        <h2>Welcome to StockPilot!</h2>
+        <p>Hello {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>
+        <p>Please verify your StockPilot account email address.</p>
+        <p>Please click the link below to verify your email address:</p>
+        <p>
+            <a href="{encodedConfirmationUrl}">Verify Email Address</a>
+        </p>
+        <p>If you did not expect this email, you can ignore it.</p>
+        """;
+
+        await _emailSender.SendEmailAsync(
+            user.Email!,
+            "Verify your StockPilot account",
+            emailContent);
     }
 
 }
